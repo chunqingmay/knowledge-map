@@ -77,24 +77,122 @@ function draw() {
         g = svg('g', { class: 'node-content' }, outer);
       drawNodeShape(n, color, g);
       const m = n._metrics;
-      svg('circle', { cx: m.left, cy: m.headerY - 4, r: 4, fill: color }, g);
+      const typeTrigger = svg(
+        'g',
+        { class: 'card-inline-trigger card-type-trigger', role: 'button', tabindex: 0, 'aria-label': '修改类型' },
+        g,
+      );
+      svg('circle', { cx: m.left, cy: m.headerY - 4, r: 4, fill: color }, typeTrigger);
       svg(
         'text',
-        { x: m.left + 11, y: m.headerY, 'font-size': 9, opacity: 0.65 },
-        g,
+        { x: m.left + 11, y: m.headerY, 'font-size': 9, opacity: 0.72 },
+        typeTrigger,
         typeName(n.type),
       );
+      svg('title', {}, typeTrigger, '单击修改类型');
+      typeTrigger.onpointerdown = (e) => {
+        if (tool !== 'pan') return;
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      typeTrigger.onclick = (e) => {
+        if (tool !== 'pan') return;
+        e.preventDefault();
+        e.stopPropagation();
+        window.CardInline?.openInlineTypeMenu(n.id, typeTrigger.getBoundingClientRect());
+      };
+
+      const statusTrigger = svg(
+        'g',
+        { class: 'card-inline-trigger card-status-trigger', role: 'button', tabindex: 0, 'aria-label': '修改探索情况' },
+        g,
+      );
       svg(
         'text',
-        { x: -m.left, y: m.headerY, 'text-anchor': 'end', 'font-size': 9, opacity: 0.65 },
-        g,
+        { x: -m.left, y: m.headerY, 'text-anchor': 'end', 'font-size': 9, opacity: 0.72 },
+        statusTrigger,
         ['○ 待探索', '◐ 理解中', '● 能讲清'][Number(n.status) || 0],
       );
-      const titleText = svg('text', { x: m.left, y: m.titleY, 'font-size': 13 }, g);
+      svg('title', {}, statusTrigger, '单击修改探索情况');
+      statusTrigger.onpointerdown = (e) => {
+        if (tool !== 'pan') return;
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      statusTrigger.onclick = (e) => {
+        if (tool !== 'pan') return;
+        e.preventDefault();
+        e.stopPropagation();
+        window.CardInline?.openInlineStatusMenu(n.id, statusTrigger.getBoundingClientRect());
+      };
+
+      const titleText = svg('text', { x: m.left, y: m.titleY, 'font-size': 13, class: 'card-title-editable' }, g);
       m.lines.forEach(
         /* 将排版后的每行内容追加为 SVG 文本行，后续行按固定行高下移。 */ (line, index) =>
           svg('tspan', { x: m.left, dy: index ? 18 : 0 }, titleText, line),
       );
+      const linkedMapName = typeof getLinkedMapName === 'function' ? getLinkedMapName(n.linkedMapId) : null;
+      if (linkedMapName) {
+        const linkSpan = svg('tspan', { class: 'card-map-link', dx: 6 }, titleText, linkedMapName);
+        svg('title', {}, linkSpan, `跳转到地图：${linkedMapName}`);
+        linkSpan.onpointerdown = (e) => {
+          if (tool !== 'pan') return;
+          e.preventDefault();
+          e.stopPropagation();
+        };
+        linkSpan.onclick = (e) => {
+          if (tool !== 'pan') return;
+          e.preventDefault();
+          e.stopPropagation();
+          void openLinkedMap(n.linkedMapId);
+        };
+      }
+      titleText.onpointerdown = (e) => {
+        if (e.target.closest?.('.card-map-link')) return;
+        window.CardInline?.handleTitlePointerDown(e, n.id, titleText, g, m);
+      };
+
+      const detailBtn = svg(
+        'g',
+        {
+          class: 'card-detail-btn',
+          transform: `translate(${m.width / 2 - 22}, ${m.height / 2 - 12})`,
+          role: 'button',
+          tabindex: 0,
+          'aria-label': '详细 ' + n.title,
+        },
+        g,
+      );
+      svg(
+        'rect',
+        { x: -16, y: -8, width: 32, height: 16, rx: 5, class: 'card-detail-bg' },
+        detailBtn,
+      );
+      svg(
+        'text',
+        { x: 0, y: 3, 'text-anchor': 'middle', 'font-size': 9, class: 'card-detail-label', 'pointer-events': 'none' },
+        detailBtn,
+        '详细',
+      );
+      svg('title', {}, detailBtn, '打开卡片详情');
+      detailBtn.onpointerdown = (e) => {
+        if (tool !== 'pan') return;
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      detailBtn.onclick = (e) => {
+        if (tool !== 'pan') return;
+        e.preventDefault();
+        e.stopPropagation();
+        panel(n.id);
+      };
+      detailBtn.onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          panel(n.id);
+        }
+      };
       if (n.intent)
         svg(
           'text',
@@ -182,13 +280,18 @@ function draw() {
   drawLinkPreview();
 }
 
-/** 根据元素实际样式和尺寸在 SVG 容器中绘制背景形状，选中详情元素使用更粗边框。 */
+/** 根据元素实际样式和尺寸在 SVG 容器中绘制背景形状，已设色元素整卡着色且保持不透明可读。 */
 function drawNodeShape(n, color, g) {
   const shape = MapTree.nodeStyle(data, n).shape,
+    type = (data.nodeTypes || []).find((t) => t.id === n.type),
+    hasCustomColor = [n.colorOverride, type?.color].some(
+      (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c),
+    ),
     m = n._metrics || metricsFor(n),
     w = m.width / 2,
     h = m.height / 2;
   const common = {
+    class: hasCustomColor ? 'node-shape node-shape-colored' : 'node-shape',
     fill: 'var(--panel)',
     stroke: color,
     'stroke-width': n.id === selected ? 3 : 1.5,
@@ -265,19 +368,32 @@ if (measureContext) measureContext.font = '13px Segoe UI, Microsoft YaHei, sans-
 /** 按形状和内容缓存元素尺寸；可用时以浏览器实际字体测量，避免每次重绘重复排版。 */
 function metricsFor(n) {
   const shape = MapTree.nodeStyle(data, n).shape,
-    key = shape + '|' + n.title;
+    linkedName = typeof getLinkedMapName === 'function' ? getLinkedMapName(n.linkedMapId) : null,
+    key = shape + '|' + n.title + '|' + (linkedName || '');
   if (!metricCache.has(key)) {
     if (metricCache.size > 4000) metricCache.clear();
-    metricCache.set(
-      key,
-      MapTree.nodeMetrics(
-        { ...n, shape },
-        measureContext
-          ? /* 用当前字体测量给定文本的实际像素宽度。 */ (text) =>
-              measureContext.measureText(text).width
-          : undefined,
-      ),
+    const base = MapTree.nodeMetrics(
+      { ...n, shape },
+      measureContext
+        ? /* 用当前字体测量给定文本的实际像素宽度。 */ (text) =>
+            measureContext.measureText(text).width
+        : undefined,
     );
+    if (linkedName) {
+      const lastLine = base.lines[base.lines.length - 1] || '';
+      const measure = measureContext
+        ? (text) => measureContext.measureText(text).width
+        : (text) => text.length * 11;
+      const neededWidth = Math.ceil(measure(lastLine + ' ' + linkedName) + 56);
+      const width = Math.max(base.width, neededWidth);
+      metricCache.set(key, {
+        ...base,
+        width,
+        left: -width / 2 + 16,
+      });
+    } else {
+      metricCache.set(key, base);
+    }
   }
   return metricCache.get(key);
 }

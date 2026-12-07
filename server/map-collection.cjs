@@ -20,7 +20,8 @@ function validateCatalog(catalog) {
     }
     ids.add(entry.id);
   }
-  if (typeof catalog.legacyId !== 'string' || !uuid.test(catalog.legacyId) ||
+  if ((catalog.legacyId !== undefined && catalog.legacyId !== null &&
+    (typeof catalog.legacyId !== 'string' || !uuid.test(catalog.legacyId))) ||
     (catalog.activeId !== null && !ids.has(catalog.activeId))) {
     throw new Error('地图集目录包含无效的当前地图');
   }
@@ -76,8 +77,32 @@ function previewGraph(graph) {
   return { nodes, edges };
 }
 
+/** 将单个文件安全迁移到新位置：目标不存在时先复制到临时文件并原子替换，再清理源文件。 */
+function moveFileSafeSync(source, target) {
+  if (!fs.existsSync(source)) return;
+  if (!fs.existsSync(target)) {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    const temporary = `${target}.${randomUUID()}.tmp`;
+    try {
+      fs.copyFileSync(source, temporary);
+      fs.renameSync(temporary, target);
+    } finally {
+      try {
+        if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
+      } catch {
+        /* 保留原始错误。 */
+      }
+    }
+  }
+  try {
+    fs.unlinkSync(source);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
 class MapCollection {
-  /** 将历史地图登记在原文件路径，并将地图集及新地图保存在独立子目录。 */
+  /** 所有地图统一存放在 maps/ 目录中，不设特殊主地图；遇到旧版根 data.json 或 legacyId 时自动下放并命名为 knowledge。 */
   constructor(dataFile) {
     this.dataFile = path.resolve(dataFile);
     this.directory = path.join(path.dirname(this.dataFile), 'maps');
@@ -86,11 +111,44 @@ class MapCollection {
     if (fs.existsSync(this.catalogStore.file)) {
       this.catalog = this.catalogStore.read();
       validateCatalog(this.catalog);
+      if (this.catalog.legacyId) {
+        this.#migrateLegacyMap();
+      }
     } else {
-      const legacy = { id: randomUUID(), name: '总地图' };
-      this.#saveCatalog({ version: 1, legacyId: legacy.id, activeId: legacy.id, maps: [legacy] });
+      const initial = { id: randomUUID(), name: 'knowledge' };
+      const targetFile = this.#fileForKnownId(initial.id);
+      if (fs.existsSync(this.dataFile)) {
+        moveFileSafeSync(this.dataFile, targetFile);
+        moveFileSafeSync(`${this.dataFile}.view.json`, `${targetFile}.view.json`);
+      } else {
+        new DataStore(targetFile).write({ nodes: [], edges: [], themes: [], zhiyeLearningMapId: randomUUID() });
+      }
+      this.#saveCatalog({ version: 1, activeId: initial.id, maps: [initial], pendingDeletes: [] });
     }
     this.#finishPendingDeletes();
+  }
+
+  /** 将旧版主地图（根 data.json + legacyId）下放到 maps/<id>.json，并把默认名称「总地图」重命名为 knowledge。 */
+  #migrateLegacyMap() {
+    const legacyId = this.catalog.legacyId;
+    const targetFile = this.#fileForKnownId(legacyId);
+    const hasEntry = this.catalog.maps.some((entry) => entry.id === legacyId);
+    if (hasEntry) {
+      if (fs.existsSync(this.dataFile)) {
+        moveFileSafeSync(this.dataFile, targetFile);
+        moveFileSafeSync(`${this.dataFile}.view.json`, `${targetFile}.view.json`);
+      } else if (!fs.existsSync(targetFile)) {
+        new DataStore(targetFile).write({ nodes: [], edges: [], themes: [], zhiyeLearningMapId: randomUUID() });
+      }
+    }
+    const maps = this.catalog.maps.map((entry) =>
+      entry.id === legacyId && entry.name === '总地图'
+        ? { ...entry, name: 'knowledge' }
+        : entry,
+    );
+    const nextCatalog = { ...this.catalog, maps };
+    delete nextCatalog.legacyId;
+    this.#saveCatalog(nextCatalog);
   }
 
   /** 读取已登记地图的信息，省略标识时返回当前地图。 */
@@ -118,13 +176,51 @@ class MapCollection {
     return new DataStore(this.fileFor(id));
   }
 
-  /** 只有首次启动时尚未生成的总地图可以返回空，已登记的新地图须有数据文件。 */
+  /** 读取指定地图的数据，已登记的地图须有对应数据文件。 */
   read(id) {
     const entry = this.current(id);
     if (!entry) return null;
     const graph = this.#readGraph(entry.id);
-    if (!graph && entry.id !== this.catalog.legacyId) throw new Error('地图文件不存在');
+    if (!graph) throw new Error('地图文件不存在');
     return graph;
+  }
+
+  /** 返回地图集中全部地图的基本信息，用于跨地图超链接选择与名称解析。 */
+  all() {
+    return {
+      maps: this.catalog.maps.map(({ id, name }) => ({ id, name })),
+      activeId: this.catalog.activeId,
+    };
+  }
+
+  /** 查找地图集中所有链接到指定地图的引用来源，用于双向跳转。 */
+  backlinks(targetId) {
+    const entry = this.current(targetId);
+    if (!entry) return { backlinks: [] };
+    const results = [];
+    for (const source of this.catalog.maps) {
+      if (source.id === entry.id) continue;
+      let graph;
+      try {
+        graph = this.#readGraph(source.id);
+      } catch {
+        continue;
+      }
+      if (!graph) continue;
+      for (const node of graph.nodes) {
+        if (!node || typeof node.id !== 'string' || node.linkedMapId !== entry.id) continue;
+        const title = typeof node.title === 'string' && node.title.trim()
+          ? node.title.split(/\r?\n/, 1)[0].trim().slice(0, 80)
+          : '未命名元素';
+        results.push({
+          mapId: source.id,
+          mapName: source.name,
+          nodeId: node.id,
+          nodeTitle: title,
+        });
+      }
+    }
+    return { backlinks: results };
   }
 
   /** 逐页读取地图概要，单张损坏地图仅影响自身的缩略图。 */
@@ -142,7 +238,7 @@ class MapCollection {
     let id;
     do {
       id = randomUUID();
-    } while (id === this.catalog.legacyId || this.catalog.maps.some((entry) => entry.id === id) ||
+    } while (this.catalog.maps.some((entry) => entry.id === id) ||
       this.catalog.pendingDeletes?.includes(id) || fs.existsSync(this.#fileForKnownId(id)));
     const entry = { id, name: name?.trim() || '未命名地图' };
     const newFile = this.#fileForKnownId(id);
@@ -196,9 +292,9 @@ class MapCollection {
     return null;
   }
 
-  /** 根据内部生成或已校验的地图标识推导数据文件位置。 */
+  /** 所有已校验的地图统一保存在 maps/<id>.json。 */
   #fileForKnownId(id) {
-    return id === this.catalog.legacyId ? this.dataFile : path.join(this.directory, `${id}.json`);
+    return path.join(this.directory, `${id}.json`);
   }
 
   /** 重试已提交的文件清理，应用中断时仍保留明确的待清理记录。 */
@@ -270,7 +366,7 @@ class MapCollection {
     let graph;
     try {
       graph = this.#readGraph(entry.id);
-      if (!graph && entry.id !== this.catalog.legacyId) availability = 'missing';
+      if (!graph) availability = 'missing';
     } catch {
       availability = 'unreadable';
     }

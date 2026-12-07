@@ -45,7 +45,7 @@ function panel(id) {
   label.textContent = '所在地图';
   const dest = document.createElement('select');
   options(dest, [
-    ['', '总地图'],
+    ['', typeof getMapCollectionName === 'function' ? getMapCollectionName() : 'knowledge'],
     ...data.nodes
       .filter(
         /* 筛选不会导致自身或后代循环的可用父级。 */ (x) => MapTree.canMove(data.nodes, n.id, x.id),
@@ -66,6 +66,36 @@ function panel(id) {
   };
   label.append(dest);
   controls.append(label);
+  const linkLabel = document.createElement('label');
+  linkLabel.textContent = '链接地图';
+  const linkSelect = document.createElement('select');
+  linkSelect.id = 'linkedMapSelect';
+  const currentId = typeof getMapCollectionId === 'function' ? getMapCollectionId() : null;
+  const availableMaps = (typeof getMapCollectionMaps === 'function' ? getMapCollectionMaps() : [])
+    .filter((entry) => entry.id !== currentId);
+  const linkItems = [['', '不链接'], ...availableMaps.map((entry) => [entry.id, entry.name])];
+  if (n.linkedMapId && !availableMaps.some((entry) => entry.id === n.linkedMapId)) {
+    linkItems.push([n.linkedMapId, '（目标地图已删除）']);
+  }
+  options(linkSelect, linkItems);
+  linkSelect.value = n.linkedMapId || '';
+  linkSelect.onchange = () => {
+    const nextMapId = linkSelect.value || null;
+    const prevMapId = n.linkedMapId || null;
+    if (nextMapId === prevMapId) return;
+    if (nextMapId) n.linkedMapId = nextMapId;
+    else delete n.linkedMapId;
+    remember({
+      changes: [{ id: n.id, before: { linkedMapId: prevMapId }, after: { linkedMapId: nextMapId } }],
+      label: '链接地图',
+      mapId: currentMap,
+    });
+    save();
+    draw();
+    toast(nextMapId ? '已设置地图超链接' : '已取消地图超链接');
+  };
+  linkLabel.append(linkSelect);
+  controls.append(linkLabel);
   $('resource').before(controls);
   $('type').disabled = false;
   options(

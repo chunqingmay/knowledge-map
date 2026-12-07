@@ -1,18 +1,18 @@
-:is(.map-collection-menu, .map-organize-menu) .menu-content {
+:is(.map-collection-menu, .map-organize-menu, .map-color-menu, .map-backlinks-menu) .menu-content {
   left: 0;
   right: auto;
   min-width: 130px;
   padding: 6px;
 }
 
-:is(.map-collection-menu, .map-organize-menu) .menu-content > button {
+:is(.map-collection-menu, .map-organize-menu, .map-color-menu, .map-backlinks-menu) .menu-content > button {
   margin: 0;
   border-color: transparent;
   box-shadow: none;
   white-space: nowrap;
 }
 
-:is(.map-collection-menu, .map-organize-menu) .menu-content > button + button {
+:is(.map-collection-menu, .map-organize-menu, .map-color-menu, .map-backlinks-menu) .menu-content > button + button {
   margin-top: 3px;
 }
 
@@ -133,7 +133,7 @@
 
 .map-collection-card:focus-visible,
 .map-collection-delete:focus-visible,
-:is(.map-collection-menu, .map-organize-menu) summary:focus-visible {
+:is(.map-collection-menu, .map-organize-menu, .map-color-menu, .map-backlinks-menu) summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

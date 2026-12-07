@@ -114,3 +114,60 @@ test('providers 与 learning-settings 支持自定义 OpenAI 兼容接口及搜�
   assert.deepEqual(output, { ok: true })
   assert.equal(Object.hasOwn(capturedBody, 'thinking'), false)
 })
+
+test('MapCollection 将旧版主地图下放到 maps/ 目录并重命名为 knowledge，且不再保留 legacyId', async (t) => {
+  const { writeFile, mkdir } = await import('node:fs/promises')
+  const dir = await mkdtemp(join(tmpdir(), 'zhiye-migrate-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const dataFile = join(dir, 'data.json')
+  const legacyId = 'e7a77437-c9f1-4141-b758-bc935ade1ca5'
+  await writeFile(dataFile, JSON.stringify({ nodes: [{ id: 'k1', title: '原主地图节点' }], edges: [] }), 'utf8')
+  await mkdir(join(dir, 'maps'), { recursive: true })
+  await writeFile(
+    join(dir, 'maps', 'catalog.json'),
+    JSON.stringify({ version: 1, legacyId, activeId: legacyId, maps: [{ id: legacyId, name: '总地图' }], pendingDeletes: [] }),
+    'utf8',
+  )
+
+  const collection = new MapCollection(dataFile)
+  assert.equal(collection.catalog.legacyId, undefined)
+  assert.equal(collection.current().name, 'knowledge')
+  assert.equal(collection.fileFor(legacyId), join(dir, 'maps', `${legacyId}.json`))
+  assert.equal(collection.read(legacyId).nodes[0].title, '原主地图节点')
+  await assert.rejects(stat(dataFile), { code: 'ENOENT' })
+})
+
+test('MapCollection.all 与 backlinks 支持跨地图超链接与双向引用查询', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'zhiye-backlinks-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const collection = new MapCollection(join(dir, 'data.json'))
+  const mapA = collection.current()
+  const mapB = collection.create('目标地图 B')
+  const mapC = collection.create('引用地图 C')
+
+  collection.storeFor(mapA.id).saveGraph({
+    nodes: [{ id: 'a1', title: '指向 B 的节点', linkedMapId: mapB.id }],
+    edges: [],
+  })
+  collection.storeFor(mapC.id).saveGraph({
+    nodes: [
+      { id: 'c1', title: '另一个指向 B 的节点\n第二行', linkedMapId: mapB.id },
+      { id: 'c2', title: '普通节点' },
+    ],
+    edges: [],
+  })
+
+  const all = collection.all()
+  assert.equal(all.maps.length, 3)
+
+  const { backlinks } = collection.backlinks(mapB.id)
+  assert.equal(backlinks.length, 2)
+  assert.deepEqual(
+    backlinks.map((item) => ({ mapId: item.mapId, nodeId: item.nodeId, nodeTitle: item.nodeTitle })),
+    [
+      { mapId: mapA.id, nodeId: 'a1', nodeTitle: '指向 B 的节点' },
+      { mapId: mapC.id, nodeId: 'c1', nodeTitle: '另一个指向 B 的节点' },
+    ],
+  )
+  assert.deepEqual(collection.backlinks(mapA.id).backlinks, [])
+})

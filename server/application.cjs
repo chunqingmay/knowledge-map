@@ -128,6 +128,10 @@ function createApplication(options = {}) {
           }
           if (request.method === 'GET' && url.pathname === '/api/maps/current')
             return send(200, mapCollection.current(url.searchParams.get('map') || undefined));
+          if (request.method === 'GET' && url.pathname === '/api/maps/all')
+            return send(200, mapCollection.all());
+          if (request.method === 'GET' && url.pathname === '/api/maps/backlinks')
+            return send(200, mapCollection.backlinks(url.searchParams.get('map') || undefined));
           if (request.method === 'POST') {
             if (url.pathname === '/api/maps/list') return send(200, mapCollection.list(input.page));
             if (url.pathname === '/api/maps/create') return send(200, mapCollection.create(input.name));

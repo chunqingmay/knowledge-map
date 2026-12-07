@@ -25,7 +25,7 @@ function batchMove() {
   hint.textContent += ' 内部内容随元素一起移动，关系保留。';
   const select = document.createElement('select');
   const choices = [
-    ['', '总地图'],
+    ['', typeof getMapCollectionName === 'function' ? getMapCollectionName() : 'knowledge'],
     ...data.nodes
       .filter(
         /* 筛选能够接纳全部来源元素的候选父级。 */ (n) =>

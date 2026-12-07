@@ -40,6 +40,73 @@ function setupApplicationEvents() {
   setupLearningEvents();
   setupMapCollectionEvents();
   setupMapOrganizeEvents();
+  setupMapColorEvents();
+  setupHeaderHoverMenus();
+}
+
+/** 为顶部所有多层级下拉菜单统一开启悬停展开、互斥切换与移出收起，同时保留键盘与点击兼容。 */
+function setupHeaderHoverMenus() {
+  const menus = [...document.querySelectorAll('.header-actions details.canvas-menu')];
+  const closeTimers = new WeakMap();
+
+  const cancelClose = (menu) => {
+    const timer = closeTimers.get(menu);
+    if (timer) {
+      clearTimeout(timer);
+      closeTimers.delete(menu);
+    }
+  };
+
+  for (const menu of menus) {
+    let openedByHover = false;
+    const summary = menu.querySelector('summary');
+
+    menu.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return;
+      cancelClose(menu);
+      for (const other of menus) {
+        if (other !== menu) {
+          cancelClose(other);
+          other.open = false;
+        }
+      }
+      if (!menu.open) {
+        menu.open = true;
+        openedByHover = true;
+      }
+    });
+
+    menu.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'touch') return;
+      cancelClose(menu);
+      closeTimers.set(
+        menu,
+        setTimeout(() => {
+          menu.open = false;
+          openedByHover = false;
+          closeTimers.delete(menu);
+        }, 120),
+      );
+    });
+
+    if (summary) {
+      summary.addEventListener('click', (event) => {
+        // 悬停已经展开菜单时，直接点击标题不再把它反向关闭。
+        if (openedByHover && menu.open && event.detail > 0) {
+          event.preventDefault();
+          openedByHover = false;
+        }
+      });
+    }
+
+    menu.addEventListener('click', (event) => {
+      if (event.target.closest('.menu-content button')) {
+        cancelClose(menu);
+        menu.open = false;
+        openedByHover = false;
+      }
+    });
+  }
 }
 
 /** 处理画布的取消、删除、撤销和全选快捷键；输入框、弹窗及中文组词期间保持原有文字操作。 */
@@ -148,7 +215,7 @@ async function importBackup(event) {
 /** 显示画布、展开、文件关联及备份操作的使用提示。 */
 function showHelp() {
   alert(
-    '拖动空白：移动地图\n滚轮：仅缩放当前画布；点击元素旁的加减按钮展开或收缩\n右侧滑条：调整画布比例\n展开时其他元素保持原大小，内部元素缩小显示\n悬停卡片：显示详情；单击卡片：选择\n拖动卡片：调整位置\n全景按钮：适配当前地图\n本地资料：选择文件夹后浏览，点击文件用系统默认软件打开\n正式软件的数据保存在本机用户目录 AppData/Local/知野/正式数据/data.json；开发数据独立保存。请定期导出备份。',
+    '拖动空白：移动地图\n滚轮：仅缩放当前画布；点击元素旁的加减按钮展开或收缩\n右侧滑条：调整画布比例\n展开时其他元素保持原大小，内部元素缩小显示\n点击卡片右下角「详细」打开详情；双击卡片标题或单击类型/探索情况可直接修改\n单击卡片：选择；拖动卡片：调整位置\n全景按钮：适配当前地图\n本地资料：选择文件夹后浏览，点击文件用系统默认软件打开\n请定期导出备份。',
   );
 }
 
@@ -248,8 +315,11 @@ async function init() {
     }
     const showGallery = locationUrl.searchParams.has('gallery');
     const cleanupPending = locationUrl.searchParams.has('cleanupPending');
+    const returnTop = locationUrl.searchParams.has('top');
     locationUrl.searchParams.delete('gallery');
     locationUrl.searchParams.delete('cleanupPending');
+    locationUrl.searchParams.delete('top');
+    locationUrl.searchParams.delete('focusNode');
     if (locationUrl.href !== location.href) history.replaceState(null, '', locationUrl);
     setMapCollectionContext(entry);
     if (!entry) {
@@ -273,10 +343,17 @@ async function init() {
       '点击元素旁的 ＋ / − 展开与收缩';
     navigation();
     draw();
-    if (!restored) $('fit').click();
+    if (returnTop && currentMap !== null) {
+      enterMap(null);
+      $('fit').click();
+    } else if (!restored) {
+      $('fit').click();
+    }
     viewReady = true;
     rememberView();
     if (mergedContent || removedThemes || assignedLearningMapIdentity) save();
+    void refreshMapCollectionDirectory();
+    void refreshMapBacklinks();
     if (showGallery) showMapCollectionGallery(cleanupPending);
   } catch (e) {
     toast('加载失败：' + e.message);

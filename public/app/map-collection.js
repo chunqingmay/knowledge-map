@@ -3,6 +3,7 @@
   const thumbnailWidth = 240;
   const thumbnailHeight = 116;
   let current;
+  let allMaps = [];
   let switching = false;
 
   /** 创建只插入纯文本的地图集控件。 */
@@ -43,10 +44,13 @@
   }
 
   /** 将打开的地图写入地址，让重新载入的页面始终读取正确的地图。 */
-  function navigateToMap(target, keepGallery = false, cleanupPending = false) {
+  function navigateToMap(target, keepGallery = false, cleanupPending = false, topLevel = false) {
     const url = new URL(window.location.href);
     if (target) url.searchParams.set('map', target.id);
     else url.searchParams.delete('map');
+    if (topLevel) url.searchParams.set('top', '1');
+    else url.searchParams.delete('top');
+    url.searchParams.delete('focusNode');
     if (keepGallery) url.searchParams.set('gallery', '1');
     else url.searchParams.delete('gallery');
     if (cleanupPending) url.searchParams.set('cleanupPending', '1');
@@ -359,7 +363,65 @@
 
   window.setMapCollectionContext = (entry) => { current = entry; };
   window.getMapCollectionId = () => current?.id || null;
-  window.getMapCollectionName = () => current?.name || '总地图';
+  window.getMapCollectionName = () => current?.name || 'knowledge';
+  window.getMapCollectionMaps = () => allMaps.slice();
+  window.getLinkedMapName = (id) => {
+    if (!id || id === current?.id) return null;
+    const found = allMaps.find((entry) => entry.id === id);
+    return found ? found.name : null;
+  };
+  window.refreshMapCollectionDirectory = async () => {
+    try {
+      const result = await api('maps/all');
+      if (Array.isArray(result?.maps)) {
+        allMaps = result.maps;
+        if (typeof draw === 'function' && typeof data !== 'undefined' && data) draw();
+      }
+    } catch {
+      /* 目录暂不可用时不影响当前画布。 */
+    }
+    return allMaps;
+  };
+  window.openLinkedMap = async (mapId, { topLevel = false } = {}) => {
+    if (!mapId || switching) return;
+    switching = true;
+    try {
+      if (typeof flushPendingChanges === 'function') await flushPendingChanges();
+      const target = await api('maps/open', { id: mapId });
+      navigateToMap(target, false, false, topLevel);
+    } catch (error) {
+      switching = false;
+      if (typeof toast === 'function') toast(error.message || '无法跳转到目标地图');
+    }
+  };
+  window.refreshMapBacklinks = async () => {
+    const host = document.getElementById('mapBacklinks');
+    if (!host || !current?.id) return;
+    try {
+      const result = await api('maps/backlinks?map=' + encodeURIComponent(current.id));
+      const links = Array.isArray(result?.backlinks) ? result.backlinks : [];
+      const summary = host.querySelector('summary');
+      const items = host.querySelector('.menu-content');
+      if (!links.length) {
+        host.hidden = true;
+        host.open = false;
+        items.replaceChildren();
+        return;
+      }
+      summary.textContent = `被引用 (${links.length})`;
+      items.replaceChildren(
+        ...links.map((item) =>
+          button(`${item.mapName} › ${item.nodeTitle}`, () => {
+            host.open = false;
+            void window.openLinkedMap(item.mapId, { topLevel: true });
+          }),
+        ),
+      );
+      host.hidden = false;
+    } catch {
+      host.hidden = true;
+    }
+  };
 
   /** 将地图集菜单放在新建元素旁，并保持原生披露控件的键盘操作。 */
   window.setupMapCollectionEvents = function setupMapCollectionEvents() {
@@ -380,15 +442,27 @@
     });
     items.append(create, existing);
     menu.append(trigger, items);
-    document.getElementById('new').after(menu);
+    const backlinks = node('details', '', 'canvas-menu map-backlinks-menu');
+    backlinks.id = 'mapBacklinks';
+    backlinks.hidden = true;
+    backlinks.append(node('summary', '被引用'), node('div', '', 'menu-content'));
+    document.getElementById('new').after(menu, backlinks);
     document.addEventListener('pointerdown', (event) => {
       if (menu.open && !menu.contains(event.target)) menu.open = false;
+      if (backlinks.open && !backlinks.contains(event.target)) backlinks.open = false;
     });
     menu.addEventListener('keydown', (event) => {
       if (menu.open && event.key === 'Escape') {
         menu.open = false;
         event.stopPropagation();
         trigger.focus();
+      }
+    });
+    backlinks.addEventListener('keydown', (event) => {
+      if (backlinks.open && event.key === 'Escape') {
+        backlinks.open = false;
+        event.stopPropagation();
+        backlinks.querySelector('summary')?.focus();
       }
     });
   };
