@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { link, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { link, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createProviders } from './providers.mjs'
 import { createLearningSettings } from './learning-settings.mjs'
@@ -19,11 +19,20 @@ async function readLocalJson(file, fallback) {
 }
 
 async function writeLocalJson(file, value, { exclusive = false } = {}) {
+  const payload = JSON.stringify(value, null, 2)
   const temporary = `${file}.${randomUUID()}.tmp`
   try {
-    await writeFile(temporary, JSON.stringify(value, null, 2), { flag: 'wx' })
-    if (exclusive) await link(temporary, file)
-    else await rename(temporary, file)
+    await writeFile(temporary, payload, { flag: 'wx' })
+    if (exclusive) {
+      try {
+        await link(temporary, file)
+      } catch (error) {
+        if (!['EPERM', 'EXDEV', 'ENOTSUP', 'ENOSYS'].includes(error.code)) throw error
+        await writeFile(file, payload, { flag: 'wx' })
+      }
+    } else {
+      await rename(temporary, file)
+    }
   } finally {
     await rm(temporary, { force: true })
   }
@@ -62,19 +71,49 @@ export function createLearningRoutes({ directory, providers: injectedProviders }
   const settings = createLearningSettings(directory)
   const recordsDirectory = join(directory, 'learning-records')
   const checkpointFile = join(directory, 'outline-checkpoint.json')
+  const recordsCache = new Map()
   let generating = false
 
   async function readRecords() {
     await mkdir(recordsDirectory, { recursive: true })
     const files = await readdir(recordsDirectory)
-    const records = []
+    const validIds = new Set()
+    const candidates = []
     for (const name of files) {
-      if (name.endsWith('.json') && uuid.test(name.slice(0, -5))) {
-        const record = await readLocalJson(join(recordsDirectory, name), null)
-        if (record) records.push(record)
-      }
+      if (!name.endsWith('.json')) continue
+      const id = name.slice(0, -5)
+      if (!uuid.test(id)) continue
+      validIds.add(id)
+      candidates.push(id)
     }
-    return records.sort((first, second) => first.recordedAt.localeCompare(second.recordedAt))
+    for (const cachedId of recordsCache.keys()) {
+      if (!validIds.has(cachedId)) recordsCache.delete(cachedId)
+    }
+    if (candidates.length) {
+      await Promise.all(
+        candidates.map(async (id) => {
+          const file = join(recordsDirectory, `${id}.json`)
+          let info
+          try {
+            info = await stat(file)
+          } catch (error) {
+            if (error.code === 'ENOENT') {
+              recordsCache.delete(id)
+              return
+            }
+            throw error
+          }
+          const cached = recordsCache.get(id)
+          if (cached && cached.mtimeMs === info.mtimeMs && cached.size === info.size) return
+          const record = await readLocalJson(file, null)
+          if (record) recordsCache.set(id, { mtimeMs: info.mtimeMs, size: info.size, record })
+          else recordsCache.delete(id)
+        }),
+      )
+    }
+    return [...recordsCache.values()]
+      .map(({ record }) => record)
+      .sort((first, second) => first.recordedAt.localeCompare(second.recordedAt))
   }
 
   function validateRepeatedAnswer(existing, record) {
@@ -99,10 +138,15 @@ export function createLearningRoutes({ directory, providers: injectedProviders }
     }
     try {
       await writeLocalJson(file, record, { exclusive: true })
+      const info = await stat(file).catch(() => null)
+      if (info) recordsCache.set(record.id, { mtimeMs: info.mtimeMs, size: info.size, record })
       return record
     } catch (error) {
       if (error.code !== 'EEXIST') throw error
-      return validateRepeatedAnswer(await readLocalJson(file), record)
+      const existing = validateRepeatedAnswer(await readLocalJson(file), record)
+      const info = existing ? await stat(file).catch(() => null) : null
+      if (existing && info) recordsCache.set(record.id, { mtimeMs: info.mtimeMs, size: info.size, record: existing })
+      return existing
     }
   }
 

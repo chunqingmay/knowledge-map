@@ -17,6 +17,15 @@ for (const [address, prefix] of [
   ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
 ]) localAddresses.addSubnet(address, prefix, 'ipv4')
 
+export function decodeBody(bytes, contentType = '') {
+  const encoding = contentType.match(/charset\s*=\s*["']?([\w-]+)/i)?.[1] || 'utf-8'
+  try {
+    return new TextDecoder(encoding).decode(bytes)
+  } catch {
+    return new TextDecoder('utf-8').decode(bytes)
+  }
+}
+
 /** Fetch public HTTPS material with a DNS-pinned connection and recheck every redirect. */
 export async function readPublicPage(candidate) {
   let url = new URL(candidate.url)
@@ -27,8 +36,7 @@ export async function readPublicPage(candidate) {
       url = new URL(page.redirect, url)
       continue
     }
-    const encoding = page.type.match(/charset\s*=\s*["']?([\w-]+)/i)?.[1] || 'utf-8'
-    const body = new TextDecoder(encoding).decode(page.bytes)
+    const body = decodeBody(page.bytes, page.type)
     if (page.type.toLowerCase().startsWith('text/plain')) {
       const lines = body.split(/\r?\n/)
       const sections = []

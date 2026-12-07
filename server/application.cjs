@@ -111,7 +111,8 @@ function createApplication(options = {}) {
           if (request.headers['x-local-token'] !== sessionToken)
             return send(403, { error: '无效会话，请刷新页面' });
           const isGraphData = url.pathname === '/api/data' || url.pathname.startsWith('/api/learning/');
-          const input = await readJson(request, isGraphData ? Infinity : undefined);
+          const maxGraphBytes = 100 * 1024 * 1024;
+          const input = await readJson(request, isGraphData ? maxGraphBytes : undefined);
           if (request.method === 'POST' && url.pathname.startsWith('/api/learning/')) {
             learningRoutes ??= import(pathToFileURL(path.join(__dirname, 'learning', 'routes.mjs')).href)
               .then(({ createLearningRoutes }) => createLearningRoutes({

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { deepSeekBaseUrl, deepSeekModel } from './providers.mjs'
+import { deepSeekBaseUrl, deepSeekModel, isDeepSeekEndpoint, normalizeBaseUrl } from './providers.mjs'
 
 /** 在桌面主进程使用 Windows 用户凭据加密。普通 Node 下的浏览器预览只在内存保留密钥。 */
 function desktopVault() {
@@ -37,22 +37,30 @@ export function createLearningSettings(directory, {
     const apiKey = sessionKey || diskKey || fallbackKey
     const keyPersistence = sessionKey ? 'session' : diskKey ? 'desktop' : fallbackKey ? 'environment' : 'none'
     const configuredModel = typeof stored.model === 'string' ? stored.model.trim() : ''
-    return { apiKey, model: configuredModel || env.ZHIYE_DEEPSEEK_MODEL || deepSeekModel, keyPersistence }
+    let baseUrl = deepSeekBaseUrl
+    try {
+      baseUrl = normalizeBaseUrl(stored.baseUrl || env.ZHIYE_AI_BASE_URL || env.DEEPSEEK_BASE_URL || deepSeekBaseUrl)
+    } catch {
+      baseUrl = deepSeekBaseUrl
+    }
+    return { apiKey, baseUrl, model: configuredModel || env.ZHIYE_DEEPSEEK_MODEL || deepSeekModel, keyPersistence }
   }
 
   function publicSettings() {
-    const { apiKey, model, keyPersistence } = credentials()
-    return { provider: 'DeepSeek', baseUrl: deepSeekBaseUrl, model, aiConfigured: Boolean(apiKey), keyPersistence, canStoreKey: Boolean(vault) }
+    const { apiKey, baseUrl, model, keyPersistence } = credentials()
+    const provider = isDeepSeekEndpoint(baseUrl) ? 'DeepSeek' : 'OpenAI 兼容服务'
+    return { provider, baseUrl, model, aiConfigured: Boolean(apiKey), keyPersistence, canStoreKey: Boolean(vault) }
   }
 
-  function save({ apiKey, model, clearKey } = {}) {
+  function save({ apiKey, baseUrl, model, clearKey } = {}) {
     if (apiKey !== undefined && typeof apiKey !== 'string') throw new Error('请输入有效的 API Key。')
     const key = apiKey?.trim() || ''
     if (key && !/^[!-~]{8,512}$/.test(key)) throw new Error('API Key 含有无效字符或长度不正确。')
-    if (model !== undefined && (typeof model !== 'string' || !/^[A-Za-z0-9._-]{1,80}$/.test(model.trim()))) {
-      throw new Error('请输入 DeepSeek 模型名称。')
+    if (model !== undefined && (typeof model !== 'string' || !/^[A-Za-z0-9._:/-]{1,120}$/.test(model.trim()))) {
+      throw new Error('请输入有效的模型名称。')
     }
-    const next = { ...stored, model: model?.trim() || credentials().model }
+    const nextBaseUrl = baseUrl !== undefined ? normalizeBaseUrl(baseUrl) : credentials().baseUrl
+    const next = { ...stored, baseUrl: nextBaseUrl, model: model?.trim() || credentials().model }
     let nextSessionKey = sessionKey
     if (clearKey === true) {
       delete next.protectedKey

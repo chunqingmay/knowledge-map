@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -59,4 +59,6 @@ await execute('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
   '[System.IO.Compression.CompressionLevel]::Optimal, $true, [System.Text.Encoding]::UTF8)'],
 { maxBuffer: 1024 * 1024, env: { ...process.env, ZHIYE_PACKAGE_ROOT: release, ZHIYE_PACKAGE_ZIP: archive } })
 const { size } = await stat(archive)
-console.log(JSON.stringify({ archive, folder: release, bytes: size }, null, 2))
+const keepFolder = process.argv.includes('--keep-folder')
+if (!keepFolder) await rm(release, { recursive: true, force: true })
+console.log(JSON.stringify({ archive, ...(keepFolder ? { folder: release } : {}), bytes: size }, null, 2))

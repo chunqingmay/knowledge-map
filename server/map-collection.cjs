@@ -82,6 +82,7 @@ class MapCollection {
     this.dataFile = path.resolve(dataFile);
     this.directory = path.join(path.dirname(this.dataFile), 'maps');
     this.catalogStore = new DataStore(path.join(this.directory, 'catalog.json'));
+    this.summaryCache = new Map();
     if (fs.existsSync(this.catalogStore.file)) {
       this.catalog = this.catalogStore.read();
       validateCatalog(this.catalog);
@@ -180,6 +181,7 @@ class MapCollection {
       pendingDeletes: [...(this.catalog.pendingDeletes ?? []), id],
     });
     const remaining = this.#finishPendingDeletes();
+    this.summaryCache.delete(id);
     return { active: this.current(), ...(remaining.includes(id) ? { cleanupPending: true } : {}) };
   }
 
@@ -203,12 +205,16 @@ class MapCollection {
   #finishPendingDeletes() {
     const pending = this.catalog.pendingDeletes ?? [];
     const remaining = pending.filter((id) => {
-      try {
-        fs.unlinkSync(this.#fileForKnownId(id));
-        return false;
-      } catch (error) {
-        return error.code !== 'ENOENT';
+      const file = this.#fileForKnownId(id);
+      let keepPending = false;
+      for (const target of [file, `${file}.view.json`]) {
+        try {
+          fs.unlinkSync(target);
+        } catch (error) {
+          if (error.code !== 'ENOENT') keepPending = true;
+        }
       }
+      return keepPending;
     });
     if (remaining.length !== pending.length) {
       try { this.#saveCatalog({ ...this.catalog, pendingDeletes: remaining }); }
@@ -233,8 +239,33 @@ class MapCollection {
     this.catalog = nextCatalog;
   }
 
-  /** 将读取结果换成画廊需要的轻量预览和单张地图状态。 */
+  /** 将读取结果换成画廊需要的轻量预览和单张地图状态，按文件修改时间和大小缓存以减少重复解析。 */
   #summarize(entry) {
+    const file = this.#fileForKnownId(entry.id);
+    let stats = null;
+    try {
+      stats = fs.statSync(file);
+    } catch (error) {
+      if (error.code !== 'ENOENT') {
+        this.summaryCache.delete(entry.id);
+        return {
+          id: entry.id,
+          name: entry.name,
+          nodeCount: 0,
+          preview: { nodes: [], edges: [] },
+          availability: 'unreadable',
+          unavailable: true,
+        };
+      }
+    }
+
+    if (stats) {
+      const cached = this.summaryCache.get(entry.id);
+      if (cached && cached.file === file && cached.mtimeMs === stats.mtimeMs && cached.size === stats.size) {
+        return { ...cached.summary, name: entry.name };
+      }
+    }
+
     let availability = 'ready';
     let graph;
     try {
@@ -243,7 +274,7 @@ class MapCollection {
     } catch {
       availability = 'unreadable';
     }
-    return {
+    const summary = {
       id: entry.id,
       name: entry.name,
       nodeCount: graph?.nodes.length ?? 0,
@@ -251,6 +282,12 @@ class MapCollection {
       availability,
       unavailable: availability !== 'ready',
     };
+    if (stats) {
+      this.summaryCache.set(entry.id, { file, mtimeMs: stats.mtimeMs, size: stats.size, summary });
+    } else {
+      this.summaryCache.delete(entry.id);
+    }
+    return summary;
   }
 }
 
