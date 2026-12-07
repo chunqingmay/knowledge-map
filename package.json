@@ -1,0 +1,21 @@
+{
+  "name": "zhiye-learning",
+  "version": "0.2.0",
+  "private": true,
+  "description": "知野学习版：独立 Windows 桌面知识地图与学习工具",
+  "main": "desktop/main.cjs",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node start.mjs",
+    "browser": "node start.mjs --browser",
+    "package": "node package.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.3.3",
+    "playwright": "^1.50.0",
+    "prettier": "3.6.2"
+  }
+}

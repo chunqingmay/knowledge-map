@@ -1,0 +1,11 @@
+Pyodide 314.0.8 and CPython 3.14.2
+
+The unmodified Pyodide runtime files come from the official npm release:
+https://registry.npmjs.org/pyodide/-/pyodide-314.0.8.tgz
+SHA-256: 9a52704e0ae5b07aaacb8e4fed9f1658e8024694a078695ea45ac79dee4cecfcb
+
+Pyodide is distributed under the Mozilla Public License 2.0. Its source is available at:
+https://github.com/pyodide/pyodide/tree/314.0.8
+
+The CPython source and license are available in the official source release:
+https://www.python.org/ftp/python/3.14.2/Python-3.14.2.tgz

@@ -1,0 +1,258 @@
+dialog.zhiye-learning-dialog {
+  width: min(850px, calc(100vw - 32px));
+  max-height: min(86vh, 940px);
+  padding: clamp(16px, 3vw, 28px);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 25px 80px #0003;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+#zhiye-api-settings {
+  width: min(500px, calc(100vw - 32px));
+}
+
+#zhiye-study {
+  width: min(960px, calc(100vw - 32px));
+}
+
+#zhiye-translator {
+  width: min(1050px, calc(100vw - 32px));
+}
+
+.zhiye-learning-dialog [hidden] {
+  display: none;
+}
+
+.zhiye-learning-heading,
+.zhiye-learning-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.zhiye-learning-heading {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+
+.zhiye-learning-heading h2 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.025em;
+}
+
+.zhiye-learning-dialog h3 {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.zhiye-learning-dialog h4 {
+  margin: 12px 0 7px;
+  font-size: 14px;
+}
+
+.zhiye-learning-dialog p {
+  margin: 7px 0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.zhiye-learning-dialog .zhiye-learning-status {
+  min-height: 1.65em;
+  margin: 12px 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.zhiye-learning-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.zhiye-learning-card {
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.zhiye-learning-card :is(input, textarea, select) {
+  background: var(--panel);
+}
+
+.zhiye-learning-dialog label {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.zhiye-learning-dialog textarea {
+  resize: vertical;
+}
+
+.zhiye-learning-dialog :is(input, textarea, select, button, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.zhiye-learning-dialog details > summary {
+  width: fit-content;
+  margin: 12px 0 8px;
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.zhiye-learning-dialog .zhiye-learning-journal > summary {
+  margin: 0;
+}
+
+.zhiye-learning-dialog .primary {
+  padding: 9px 12px;
+}
+
+.zhiye-learning-dialog .zhiye-learning-context {
+  margin-bottom: 14px;
+}
+
+.zhiye-learning-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.zhiye-learning-meta:empty {
+  display: none;
+}
+
+.zhiye-learning-dialog .zhiye-learning-service {
+  margin: 0 0 14px;
+  user-select: text;
+}
+
+.zhiye-learning-card .zhiye-learning-card {
+  margin-top: 12px;
+}
+
+.zhiye-learning-book {
+  margin-top: 14px;
+}
+
+.zhiye-learning-preview,
+.zhiye-learning-journal,
+#zhiye-study .zhiye-learning-card + .zhiye-learning-card {
+  margin-top: 12px;
+}
+
+.zhiye-translator-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.zhiye-translator-inputs,
+.zhiye-translator-nodes {
+  display: grid;
+  gap: 12px;
+}
+
+.zhiye-translator-preview {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+  background: var(--panel);
+}
+
+.zhiye-translator-preview h3 + div h3 {
+  margin: 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.zhiye-translator-path {
+  margin: 12px 0;
+}
+
+.zhiye-translator-nodes {
+  gap: 8px;
+  max-height: min(40vh, 420px);
+  margin: 12px 0;
+  padding: 3px;
+  list-style: none;
+  overflow: auto;
+}
+
+.zhiye-translator-node {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.zhiye-translator-commit {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+
+.zhiye-learning-material {
+  border-top: 1px solid var(--line);
+  padding-bottom: 5px;
+  overflow-wrap: anywhere;
+}
+
+.zhiye-learning-material blockquote {
+  margin: 9px 0;
+  padding: 8px 11px;
+  border-inline-start: 2px solid var(--accent);
+  background: var(--panel);
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.zhiye-learning-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.zhiye-learning-source button {
+  flex: none;
+  padding: 5px 7px;
+}
+
+.zhiye-learning-entry,
+#learnFromPanel {
+  white-space: nowrap;
+}
+
+#learnFromPanel {
+  margin: 6px 0 14px;
+}
+
+@media (max-width: 680px) {
+  .zhiye-translator-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zhiye-translator-preview {
+    position: static;
+  }
+}

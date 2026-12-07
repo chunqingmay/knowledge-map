@@ -1,0 +1,297 @@
+.zhiye-textbook {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.zhiye-textbook .zhiye-textbook-title {
+  margin: 0 0 18px;
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1.25;
+}
+
+.zhiye-textbook .zhiye-textbook-provenance {
+  margin: 0 0 18px;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--accent, #477663);
+  background: var(--bg, Field);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.zhiye-textbook-section + .zhiye-textbook-section,
+.zhiye-textbook-sources {
+  margin-top: 23px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line, #8888);
+}
+
+.zhiye-textbook h4 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
+.zhiye-textbook p {
+  white-space: pre-wrap;
+}
+
+.zhiye-lesson-conclusion {
+  position: relative;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-inline-start: 3px solid var(--accent, #477663);
+  border-radius: 5px;
+  background: var(--bg, Field);
+}
+
+.zhiye-lesson-conclusion-header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-inline-end: 4.5em;
+}
+
+.zhiye-lesson-conclusion-header h4,
+.zhiye-lesson-conclusion-text,
+.zhiye-lesson-evidence-body > p {
+  margin: 0;
+}
+
+.zhiye-lesson-conclusion .zhiye-lesson-conclusion-text {
+  margin-top: 6px;
+}
+
+.zhiye-lesson-evidence-status {
+  color: var(--muted, GrayText);
+  font-size: 13px;
+}
+
+.zhiye-lesson-evidence > summary {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 14px;
+  color: var(--accent, LinkText);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.zhiye-lesson-evidence-body {
+  margin-top: 8px;
+}
+
+.zhiye-lesson-evidence-body .zhiye-textbook-quote {
+  margin: 8px 0;
+}
+
+.zhiye-study-guide-jump {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: var(--accent, LinkText);
+  font-size: 14px;
+  text-underline-offset: 3px;
+}
+
+.zhiye-study-guide-section {
+  position: relative;
+  padding: 14px 0 12px;
+  border-top: 1px solid var(--line, #8888);
+}
+
+.zhiye-study-guide-section-header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-inline-end: 4.5em;
+}
+
+.zhiye-study-guide-section-header h4 {
+  margin: 0;
+}
+
+.zhiye-study-guide-section .zhiye-study-guide-text {
+  margin: 6px 0 0;
+}
+
+.zhiye-study-guide-section .zhiye-lesson-evidence > summary {
+  inset-block-start: 14px;
+  inset-inline-end: 0;
+  margin: 0;
+}
+
+.zhiye-study-guide-actions {
+  margin-top: 16px;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--line, #8888);
+  border-inline-start: 3px solid var(--accent, #477663);
+  border-radius: 9px;
+  background: var(--bg, Field);
+}
+
+.zhiye-study-guide-actions > h4 {
+  margin-bottom: 12px;
+  scroll-margin-top: 16px;
+}
+
+.zhiye-study-guide-jump:focus-visible,
+.zhiye-study-guide-actions > h4:focus-visible {
+  outline: 2px solid var(--accent, LinkText);
+  outline-offset: 3px;
+}
+
+.zhiye-study-guide-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zhiye-study-guide-option {
+  padding: 12px;
+  border: 1px solid var(--line, #8888);
+  border-radius: 7px;
+  background: var(--panel, Canvas);
+}
+
+.zhiye-study-guide-option h5 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.zhiye-study-guide-option-content {
+  margin: 0;
+}
+
+.zhiye-study-guide-option-content dt {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.zhiye-study-guide-option-content dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.zhiye-study-guide-option-content dd + dt {
+  margin-top: 6px;
+}
+
+.zhiye-lesson-practice {
+  min-inline-size: 0;
+  margin: 20px 0 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--line, #8888);
+  border-radius: 9px;
+}
+
+.zhiye-lesson-practice > legend {
+  padding-inline: 5px;
+  font-weight: 650;
+}
+
+.zhiye-lesson-practice > p {
+  margin: 0 0 8px;
+}
+
+.zhiye-lesson-practice-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.zhiye-lesson-practice-choice {
+  max-inline-size: 100%;
+  border: 1px solid var(--line, #8888);
+  border-radius: 6px;
+  background: var(--panel, ButtonFace);
+  color: var(--text, ButtonText);
+  padding: 4px 10px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.zhiye-lesson-practice-choice[aria-pressed='true'] {
+  border-color: var(--accent, #477663);
+  outline: 1px solid var(--accent, #477663);
+}
+
+.zhiye-lesson-evidence > summary:focus-visible,
+.zhiye-lesson-practice-choice:focus-visible {
+  outline: 2px solid var(--accent, LinkText);
+  outline-offset: 2px;
+}
+
+.zhiye-lesson-practice > .zhiye-lesson-practice-feedback {
+  margin: 0;
+}
+
+.zhiye-lesson-practice-feedback:not(:empty) {
+  padding-top: 8px;
+}
+
+.zhiye-textbook-example,
+.zhiye-textbook-quote {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid var(--line, #8888);
+  border-radius: 9px;
+  background: var(--panel, Canvas);
+}
+
+.zhiye-textbook-example-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.zhiye-textbook-run {
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.zhiye-textbook-code,
+.zhiye-textbook-output {
+  max-height: 22rem;
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: 5px;
+  background: var(--bg, Field);
+  color: var(--text, FieldText);
+  overflow: auto;
+  tab-size: 2;
+  font: 13px/1.6 Consolas, ui-monospace, monospace;
+}
+
+.zhiye-textbook-output {
+  white-space: pre-wrap;
+}
+
+.zhiye-textbook-quote {
+  border-inline-start: 3px solid var(--accent, #477663);
+}
+
+.zhiye-textbook-quote blockquote {
+  margin: 0 0 7px;
+  white-space: pre-wrap;
+}
+
+.zhiye-textbook-quote figcaption,
+.zhiye-textbook-note {
+  color: var(--muted, GrayText);
+  font-size: 12px;
+}
+
+.zhiye-textbook-source-link {
+  color: var(--accent, LinkText);
+  text-underline-offset: 2px;
+}
+
+.zhiye-textbook-sources li + li {
+  margin-top: 4px;
+}

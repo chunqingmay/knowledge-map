@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>知野 · 个人知识地图</title>
+    <link rel="icon" href="/icons/zhiye.ico" sizes="any" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/learning.css" />
+    <link rel="stylesheet" href="/textbook.css" />
+    <link rel="stylesheet" href="/map-collection.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="eyebrow">PERSONAL KNOWLEDGE ATLAS</div>
+          <h1>我的知识地图 <span id="count"></span></h1>
+        </div>
+        <div class="header-actions">
+          <button id="new" class="primary">＋ 元素</button><button id="folder">▱ 文件夹</button
+          ><input id="search" placeholder="搜索本层…" aria-label="搜索本层元素" />
+          <details class="canvas-menu">
+            <summary>文件</summary>
+            <div class="menu-content">
+              <button id="export">导出备份</button><button id="import">导入备份</button
+              ><input type="file" id="importFile" accept="application/json" hidden />
+            </div>
+          </details>
+          <span id="saved">本机自动保存</span><button id="help">操作提示</button
+          ><button id="mode">☾ 深色</button>
+        </div>
+      </header>
+      <div class="map-top"><span>● 自由探索</span><span>点击元素旁的 ＋ / − 展开与收缩</span></div>
+      <svg id="map">
+        <defs>
+          <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="1" fill="currentColor" opacity=".18" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#dots)" />
+        <g id="world">
+          <g id="edges"></g>
+          <g id="nodes"></g>
+        </g>
+      </svg>
+      <div id="empty" hidden>从一个问题开始，连接你的知识。<br />点击顶部「记录一个想法」</div>
+      <div class="legend"><span>◇ 问题</span><span>▭ 想法 / 知识</span><span>▱ 本地资料</span></div>
+      <div class="zoom">
+        <button id="minus">−</button><span id="zoomValue">100%</span><button id="plus">＋</button
+        ><button id="fit">全景</button>
+      </div>
+      <div id="toast"></div>
+    </main>
+    <aside id="panel" hidden>
+      <div class="panel-heading"><span>卡片详情</span><button id="close">✕</button></div>
+      <label
+        >标题<textarea id="title" rows="2" placeholder="写下元素名称"></textarea>
+      </label>
+      <label>详情<textarea id="description" rows="5" placeholder="写下这个元素的定位、说明或思考"></textarea></label>
+      <div class="pair">
+        <label
+          >类型<select id="type">
+            <option value="idea">想法</option>
+            <option value="question">问题</option>
+            <option value="knowledge">知识</option>
+            <option value="resource">资料</option>
+          </select></label
+        >
+      </div>
+      <label
+        >掌握程度<select id="status">
+          <option value="0">○ 待探索</option>
+          <option value="1">◐ 理解中</option>
+          <option value="2">● 能讲清</option>
+        </select></label
+      ><label
+        >选题意向<select id="intent">
+          <option value="">暂未设定</option>
+          <option>准备研究</option>
+          <option>准备写</option>
+        </select></label
+      >
+      <div id="resource"></div>
+      <div class="section-label">关联与关系</div>
+      <div id="connections"></div>
+      <div class="connect-box">
+        <select id="target"></select
+        ><input id="relation" placeholder="例如：支持、影响、引出了…" /><button id="connect">
+          ＋ 建立连接
+        </button>
+      </div>
+      <button id="delete" class="danger">删除这张卡片</button>
+    </aside>
+    <script nonce="__CSP_NONCE__">
+      window.LOCAL_TOKEN = '__TOKEN__';
+    </script>
+    <script src="/maps.js"></script>
+    <script src="/folder-sync.js"></script>
+    <script src="/app/state.js"></script>
+    <script src="/app/hover.js"></script>
+    <script src="/app/canvas.js"></script>
+    <script src="/app/workspace.js"></script>
+    <script src="/app/selection.js"></script>
+    <script src="/app/style-tools.js"></script>
+    <script src="/app/connections.js"></script>
+    <script src="/app/clipboard.js"></script>
+    <script src="/app/textbook.js"></script>
+    <script src="/app/learning.js"></script>
+    <script src="/app/map-collection.js"></script>
+    <script src="/app/organize-layout.js"></script>
+    <script src="/app/organize-relations.js"></script>
+    <script src="/app/organize-hierarchy.js"></script>
+    <script src="/app/map-organize.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
